@@ -57,8 +57,7 @@ module gpio (
     end
 
     // --- Pin Tri-State Logic ---
-    // This is the core of the GPIO.
-    // It uses a continuous assign to control each pin.
+
     genvar i;
     generate
         for (i = 0; i < 32; i = i + 1) begin
