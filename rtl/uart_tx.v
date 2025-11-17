@@ -1,4 +1,4 @@
-// uart_tx.v (FIXED)
+// uart_tx.v 
 // A simple UART Transmitter module.
 module uart_tx #(
     parameter CLKS_PER_BIT = 868 // 100,000,000 / 115200 = 868
