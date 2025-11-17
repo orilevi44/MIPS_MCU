@@ -25,8 +25,6 @@ module uart_tx #(
     reg [15:0] clk_divider; // Counter for baud rate
     reg [3:0] bit_index;   // Counts which bit we're on (0-7)
     reg [7:0] data_reg;    // Latched data
-    
-    // --- !!! MOVED HERE !!! ---
     reg tick;              // Baud rate tick signal
 
     always @(posedge clk or posedge rst) begin

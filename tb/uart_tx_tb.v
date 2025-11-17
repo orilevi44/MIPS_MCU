@@ -1,4 +1,4 @@
-// uart_tx_tb.v (FIXED)
+// uart_tx_tb.v 
 `timescale 1ns/1ps
 
 module uart_tx_tb;
@@ -15,7 +15,6 @@ module uart_tx_tb;
     wire       tb_tx_busy;
     wire       tb_tx_serial_out;
     
-    // --- !!! MOVED HERE !!! ---
     reg [7:0] received_data;
     integer i;
 
@@ -46,7 +45,7 @@ module uart_tx_tb;
         
         $display("--- Starting UART TX Test ---");
 
-        // 1. Reset
+        // Reset
         tb_rst = 1'b1;
         tb_tx_start = 1'b0;
         tb_tx_data_in = 8'd0;
