@@ -1,0 +1,7 @@
+# Ignore simulation files
+*.vcd
+*_sim
+
+# Ignore Modelsim files
+*.wlf
+transcript

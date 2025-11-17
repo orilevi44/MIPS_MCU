@@ -1,4 +1,4 @@
-// mcu.v (FINAL VERSION)
+// mcu.v 
 // It connects the CPU, memories, GPIO, and UART.
 module mcu (
     input         clk,
