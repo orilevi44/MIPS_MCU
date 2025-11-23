@@ -20,7 +20,7 @@ module register_file (
     integer i;
 
     // --- Sequential Write Logic ---
-    always @(posedge clk or posedge rst) begin
+    always @(posedge clk) begin
         if (rst) begin
             // On reset, clear all registers to 0
             // The 'i' variable is now declared at the top

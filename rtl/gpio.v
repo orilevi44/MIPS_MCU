@@ -22,7 +22,7 @@ module gpio (
     localparam ADDR_DATA = 2'b10; // Address 4 (word-aligned)
 
     // --- Write Logic (CPU writes to our registers) ---
-    always @(posedge clk or posedge rst) begin
+    always @(posedge clk) begin
         if (rst) begin
             direction_reg <= 32'd0; // Default to all inputs
             data_reg      <= 32'd0;

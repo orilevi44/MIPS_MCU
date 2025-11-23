@@ -1,72 +1,52 @@
-// mcu_tb.v (FIXED)
 `timescale 1ns/1ps
 
 module mcu_tb;
 
-    // --- Testbench Registers ---
-    reg tb_clk;
-    reg tb_rst;
-    
-    // --- Wires for GPIO ---
-    wire [31:0] tb_gpio_pins;
+    // --- Signals ---
+    reg clk;
+    reg rst;
+    wire [31:0] gpio_pins;
+    wire uart_tx;
 
-    // --- !!! MOVED HERE !!! ---
-    // Declaring 'i' at the module level
-    // to fix the SystemVerilog error.
-    integer i;
-
-    // --- Instantiate the MCU ---
+    // --- Instantiate the DUT (Device Under Test) ---
     mcu dut (
-        .clk(tb_clk),
-        .rst(tb_rst),
-        .gpio_pins(tb_gpio_pins)
+        .clk(clk),
+        .rst(rst),
+        .gpio_pins(gpio_pins),
+        .uart_tx_pin(uart_tx)
     );
-    
-    // --- Clock Generator ---
+
+    // --- Clock Generation (100MHz) ---
     initial begin
-        tb_clk = 1'b0;
+        clk = 0;
+        forever #5 clk = ~clk; // Toggle every 5ns
     end
-    always begin
-        #5 tb_clk = ~tb_clk;
-    end
-    
-    // --- Main Test Sequence ---
+
+    // --- Test Sequence ---
     initial begin
-        $dumpfile("mcu.vcd");
+        // 1. Load the program (created by the .bat script)
+        // Ensure "inst_rom.hex" exists in the simulation directory
+        $readmemh("inst_rom.hex", dut.inst_mem.mem);
+
+        // 2. Setup VCD Dump for GTKWave
+        // The file name matches the one in your batch script
+        $dumpfile("mcu_test.vcd");
         $dumpvars(0, mcu_tb);
-        
-        $display("--- Starting MCU System Test ---");
 
-        // 1. Load the program into the Instruction Memory
-        // Note the new path to the inst_mem, *inside* the mcu
-        $readmemh("program4.hex", dut.inst_mem.mem_array);
-        $display("--- Program 4 (GPIO) loaded ---");
+        // 3. Reset Sequence
+        $display("--- Simulation Started ---");
+        rst = 1;
+        #20;       // Hold reset for 20ns
+        rst = 0;   // Release reset
+        $display("--- Reset Released ---");
 
-        // 2. Reset
-        tb_rst = 1'b1;
-        @(posedge tb_clk);
-        @(posedge tb_clk);
-        tb_rst = 1'b0;
-        $display("--- Reset Released, MCU running ---");
-        
-        // 3. Let the CPU run (5 instructions)
-        // 'i' is now declared at the top of the module
-        for (i = 0; i < 7; i = i + 1) begin
-            @(posedge tb_clk);
-        end
-        
-        #1; // Let signals settle
+        // 4. Run Simulation
+        // We run for a longer time to allow the Binary Counter to increment
+        // The loop in assembly has a delay, so we need sufficient time.
+        #5000; 
 
-        // 4. Check the external GPIO pins
-        if (tb_gpio_pins[5] === 1'b1 && tb_gpio_pins[7] === 1'b0) begin
-            $display("--- !!! TEST PASSED !!! ---");
-            $display("GPIO Pin 5 is 1, Pin 7 is 0.");
-        end else begin
-            $display("--- !!! TEST FAILED !!! ---");
-            $display("GPIO Pin 5 is %b (Expected 1)", tb_gpio_pins[5]);
-            $display("GPIO Pin 7 is %b (Expected 0)", tb_gpio_pins[7]);
-        end
-        
+        $display("--- Simulation Finished ---");
+        $display("Final GPIO Value: 0x%h", gpio_pins);
         $finish;
     end
 

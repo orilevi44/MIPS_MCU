@@ -1,30 +1,34 @@
-// memory.v
-// A simple 1K-word (1024 lines) x 32-bit RAM module.
-// We will use this for both Instruction and Data memory.
-module memory (
-    input         clk,
-    input         write_enable,  // 1 = Write, 0 = Read
-    input  [9:0]  addr,          // 10 bits = 2^10 = 1024 addresses
-    input  [31:0] write_data,
+// rtl/memory.v
+`timescale 1ns/1ps
+
+module memory #(
+    parameter MEM_INIT_FILE = "" // Default is empty
+) (
+    input clk,
+    input write_enable,
+    input [9:0] addr,
+    input [31:0] write_data,
     output [31:0] read_data
 );
 
-    // This is our 1KB memory array.
-    // 1024 entries, from 0 to 1023.
-    reg [31:0] mem_array [0:1023];
+    // 1K words of 32-bit memory
+    reg [31:0] mem[0:1023];
 
-    // --- Sequential Write Logic ---
-    // Writing happens only on the positive clock edge.
+    // Combinational read
+    assign read_data = mem[addr];
+
+    // Synchronous write
     always @(posedge clk) begin
         if (write_enable) begin
-            mem_array[addr] <= write_data;
+            mem[addr] <= write_data;
         end
     end
 
-    // --- Combinational Read Logic ---
-    // Reading is asynchronous (combinational).
-    // The output 'read_data' will always show what's
-    // at the current 'addr'.
-    assign read_data = mem_array[addr];
+    // Initialization: Load hex file if provided
+    initial begin
+        if (MEM_INIT_FILE != "") begin
+            $readmemh(MEM_INIT_FILE, mem);
+        end
+    end
 
 endmodule

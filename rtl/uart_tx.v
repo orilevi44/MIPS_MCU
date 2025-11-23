@@ -1,77 +1,102 @@
-// uart_tx.v 
-// A simple UART Transmitter module.
-module uart_tx #(
-    parameter CLKS_PER_BIT = 868 // 100,000,000 / 115200 = 868
-) (
+module uart_tx (
     input clk,
     input rst,
     
-    // --- CPU Interface ---
-    input        tx_start,      // 1-cycle pulse to start
-    input [7:0]  tx_data_in,    // 8-bit data to send
-    output reg   tx_busy,       // 1 = busy sending
+    input        chip_select,   
+    input        write_enable,  
+    input        addr,          
+    input [31:0] write_data,    
     
-    // --- Physical Pin ---
-    output reg   tx_serial_out  // The serial line
+    output reg   tx_busy,       
+    output reg   tx_serial_out 
 );
 
-    // --- State Machine ---
+    reg [15:0] clk_div_limit; 
+    reg [15:0] clk_counter;
+    
+    // FSM
     localparam STATE_IDLE = 3'b000;
     localparam STATE_START= 3'b001;
     localparam STATE_DATA = 3'b010;
     localparam STATE_STOP = 3'b011;
 
     reg [2:0] state;
-    reg [15:0] clk_divider; // Counter for baud rate
-    reg [3:0] bit_index;   // Counts which bit we're on (0-7)
-    reg [7:0] data_reg;    // Latched data
-    reg tick;              // Baud rate tick signal
+    reg [3:0] bit_index;
+    reg [7:0] data_reg;  
+    reg       tx_start_local;   
 
-    always @(posedge clk or posedge rst) begin
+    // --- (CPU Interface) ---
+    always @(posedge clk) begin
         if (rst) begin
-            state <= STATE_IDLE;
-            clk_divider <= 0;
-            bit_index <= 0;
-            tx_busy <= 1'b0;
-            tx_serial_out <= 1'b1; // TX line is idle high
+            clk_div_limit <= 16'd868; // Default to 115200 at 100 MHz
+            tx_start_local <= 1'b0;
             data_reg <= 8'd0;
         end 
         else begin
-            // --- Baud Rate Clock Divider ---
-            // This 'tick' will go high once every CLKS_PER_BIT cycles
-            tick = 1'b0; // <-- SET DEFAULT HERE
-            if (clk_divider == (CLKS_PER_BIT - 1)) begin
-                clk_divider <= 0;
-                tick = 1'b1;
-            end else if (state != STATE_IDLE) begin
-                clk_divider <= clk_divider + 1;
-            end
+            tx_start_local <= 1'b0; 
             
-            // --- FSM ---
+            if (chip_select && write_enable) begin
+                if (addr == 1'b0) begin
+                    if (!tx_busy) begin
+                        data_reg <= write_data[7:0];
+                        tx_start_local <= 1'b1;
+                    end
+                end 
+                else if (addr == 1'b1) begin
+                    //(Baud Rate)
+                    clk_div_limit <= write_data[15:0];
+                end
+            end
+        end
+    end
+
+    reg tick;
+
+    // --- UART Core Logic ---
+    always @(posedge clk) begin 
+        if (rst) begin
+            state <= STATE_IDLE;
+            clk_counter <= 0;
+            bit_index <= 0;
+            tx_busy <= 1'b0;
+            tx_serial_out <= 1'b1; 
+        end 
+        else begin
+            tick <= 1'b0;
+            
+            if (state != STATE_IDLE) begin
+                if (clk_counter >= clk_div_limit) begin
+                    clk_counter <= 0;
+                    tick <= 1'b1;
+                end else begin
+                    clk_counter <= clk_counter + 1;
+                end
+            end else begin
+                clk_counter <= 0;
+            end
+
+            // FSM
             case (state)
                 STATE_IDLE: begin
-                    tx_serial_out <= 1'b1; // Keep line high
+                    tx_serial_out <= 1'b1;
                     tx_busy <= 1'b0;
-                    if (tx_start) begin
+                    if (tx_start_local) begin
                         state <= STATE_START;
-                        data_reg <= tx_data_in; // Latch the data
-                        clk_divider <= 0;
                         tx_busy <= 1'b1;
+                        clk_counter <= 0;  
                     end
                 end
                 
                 STATE_START: begin
-                    tx_serial_out <= 1'b0; // Start bit (low)
-                    if (tick) begin
-                        state <= STATE_DATA;
-                        bit_index <= 0;
-                    end
+                    tx_serial_out <= 1'b0;
+                    if (tick) state <= STATE_DATA;
                 end
                 
                 STATE_DATA: begin
                     tx_serial_out <= data_reg[bit_index];
                     if (tick) begin
                         if (bit_index == 7) begin
+                            bit_index <= 0;
                             state <= STATE_STOP;
                         end else begin
                             bit_index <= bit_index + 1;
@@ -80,17 +105,10 @@ module uart_tx #(
                 end
                 
                 STATE_STOP: begin
-                    tx_serial_out <= 1'b1; // Stop bit (high)
-                    if (tick) begin
-                        state <= STATE_IDLE; // Back to idle
-                    end
+                    tx_serial_out <= 1'b1;
+                    if (tick) state <= STATE_IDLE;
                 end
-                
-                default:
-                    state <= STATE_IDLE;
-
             endcase
         end
     end
-
 endmodule

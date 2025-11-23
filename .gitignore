@@ -5,3 +5,7 @@
 # Ignore Modelsim files
 *.wlf
 transcript
+
+# --- NEW: Icarus Verilog & Script files ---
+*.vvp
+inst_rom.hex
