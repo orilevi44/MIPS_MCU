@@ -9,14 +9,6 @@
 A complete **System-on-Chip (SoC)** implementation based on the MIPS32 Single-Cycle architecture.
 This project includes the CPU core, memory units, and memory-mapped peripherals (GPIO, UART), designed and simulated in Verilog.
 
-<br>
-
-<img src="simulation_waveform.png" alt="Simulation Waveform" width="900"/>
-
-*Figure 1: Simulation of the MCU running a binary counter program. The GPIO pins (green graph) show a perfect linear increment, demonstrating correct fetch-decode-execute cycles.*
-
-</div>
-
 ---
 
 ## Features
