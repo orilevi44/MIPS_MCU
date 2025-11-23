@@ -9,6 +9,8 @@
 A complete **System-on-Chip (SoC)** implementation based on the MIPS32 Single-Cycle architecture.
 This project includes the CPU core, memory units, and memory-mapped peripherals (GPIO, UART), designed and simulated in Verilog.
 
+</div>
+
 ---
 
 ## Features
